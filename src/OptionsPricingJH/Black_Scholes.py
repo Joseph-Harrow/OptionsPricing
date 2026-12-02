@@ -2,8 +2,8 @@ import math
 import numpy as np
 from scipy import special
 
-from instruments import EuropeanOption
-from markets import MarketData
+from .instruments import EuropeanOption
+from .markets import MarketData
 
 def retrieveKT(option):
     return option.strike, option.expiry
@@ -29,6 +29,8 @@ def getCall(option, market):
     S, r, sigma = retrieveSrSigma(market)
     if T <= 0:
         return max(S - K, 0)
+    elif sigma <= 0:
+        return max(S-K*np.exp(-r*T),0)
     else:
         d1 = getd1(option,market)
         d2 = getd2(option,market)
@@ -37,11 +39,14 @@ def getCall(option, market):
         Call = S * Nd1 - K*np.exp(-r*T)*Nd2
         return Call
 
+
 def getPut(option, market):
     S, r, sigma = retrieveSrSigma(market)
     K, T = retrieveKT(option)
     if T <= 0:
-            return max(K - S, 0)
+        return max(K - S, 0)
+    elif sigma <= 0:
+        return max(K*np.exp(-r*T)-S,0)
     else:
         d1 = getd1(option,market)
         d2 = getd2(option,market)
@@ -63,11 +68,11 @@ def price(option, market):
     elif type=="put":
         return getPut(option,market)
 
-test_european_put = EuropeanOption(100,1,"put")
-test_european_call = EuropeanOption(100,1,"call")
-test_market = MarketData(100,0.05,0.2,1)
-#print(getd1(test_european,test_market))
-#print(getd2(test_european,test_market))
-print(price(test_european_put,test_market))
-print(price(test_european_call,test_market))
-print(PutCallParityCheck(test_european_put,test_market))
+# test_european_put = EuropeanOption(100,1,"put")
+# test_european_call = EuropeanOption(100,1,"call")
+# test_market = MarketData(100,0.05,0.2,1)
+# #print(getd1(test_european,test_market))
+# #print(getd2(test_european,test_market))
+# print(price(test_european_put,test_market))
+# print(price(test_european_call,test_market))
+# print(PutCallParityCheck(test_european_put,test_market))

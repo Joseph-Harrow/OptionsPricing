@@ -13,4 +13,4 @@ This project aims to implement more complex concepts with python, alongside a mo
 ## Version History
 
 * 0.1
-    * Initial Python Version
+    * Initial Black-Scholes functions

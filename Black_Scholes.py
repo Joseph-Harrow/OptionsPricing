@@ -29,6 +29,8 @@ def getCall(option, market):
     S, r, sigma = retrieveSrSigma(market)
     if T <= 0:
         return max(S - K, 0)
+    elif sigma <= 0:
+        return max(S-K*np.exp(-r*T),0)
     else:
         d1 = getd1(option,market)
         d2 = getd2(option,market)
@@ -37,11 +39,14 @@ def getCall(option, market):
         Call = S * Nd1 - K*np.exp(-r*T)*Nd2
         return Call
 
+
 def getPut(option, market):
     S, r, sigma = retrieveSrSigma(market)
     K, T = retrieveKT(option)
     if T <= 0:
-            return max(K - S, 0)
+        return max(K - S, 0)
+    elif sigma <= 0:
+        return max(K*np.exp(-r*T)-S,0)
     else:
         d1 = getd1(option,market)
         d2 = getd2(option,market)

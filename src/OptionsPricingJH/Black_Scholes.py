@@ -2,8 +2,8 @@ import math
 import numpy as np
 from scipy import special
 
-from instruments import EuropeanOption
-from markets import MarketData
+from .instruments import EuropeanOption
+from .markets import MarketData
 
 def retrieveKT(option):
     return option.strike, option.expiry
@@ -68,11 +68,11 @@ def price(option, market):
     elif type=="put":
         return getPut(option,market)
 
-test_european_put = EuropeanOption(100,1,"put")
-test_european_call = EuropeanOption(100,1,"call")
-test_market = MarketData(100,0.05,0.2,1)
-#print(getd1(test_european,test_market))
-#print(getd2(test_european,test_market))
-print(price(test_european_put,test_market))
-print(price(test_european_call,test_market))
-print(PutCallParityCheck(test_european_put,test_market))
+# test_european_put = EuropeanOption(100,1,"put")
+# test_european_call = EuropeanOption(100,1,"call")
+# test_market = MarketData(100,0.05,0.2,1)
+# #print(getd1(test_european,test_market))
+# #print(getd2(test_european,test_market))
+# print(price(test_european_put,test_market))
+# print(price(test_european_call,test_market))
+# print(PutCallParityCheck(test_european_put,test_market))

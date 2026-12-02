@@ -4,13 +4,18 @@ An options pricing program currently containing a simple Black-Scholes model imp
 
 ## Skills
 
-This project aims to implement more complex concepts with python, alongside a more structured overall project. Learning about the models themselves is also vital to implementing them:
+This project aims to implement more complex concepts with python, alongside a more structured overall project. Learning about the models themselves is also vital to implementing them. Skills developed include:
 
 * Implementing classes and functions, across python files.
-* Learning methods of Options pricing, i.e Black-Scholes
+* Creation of python packages, including distribution by PyPI.
+* Learning methods and models of options pricing, i.e Black-Scholes.
 * Use of Claude AI for explaining model concepts, project structuring, and concept suggestions. 
 
 ## Version History
+
+* 0.2
+    * Edge case and invalid input handling in B-S model
+    * Restructuring of files to create python package
 
 * 0.1
     * Initial Black-Scholes functions

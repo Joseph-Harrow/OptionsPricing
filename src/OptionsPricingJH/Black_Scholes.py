@@ -14,7 +14,7 @@ class BlackScholesOption:
         self.sigma = market.volatility
         self.option_type = option.option_type
 
-        self.d1 = np.log(self.S/self.K)  + (self.r + (self.sigma**2)/2)/(self.sigma*np.sqrt(self.T))
+        self.d1 = (np.log(self.S/self.K)  + (self.r + (self.sigma**2)/2)*self.T)/(self.sigma*np.sqrt(self.T))
         self.d2 = self.d1 - self.sigma*np.sqrt(self.T)
 
 def getCall(bsoption):
@@ -42,8 +42,8 @@ def getPut(bsoption):
 
 def PutCallParityCheck(option,market):
     bsoption = BlackScholesOption(option,market)
-    parity = bsoption.S - bsoption.K*np.exp(-bsoption.r*bsoption.T)
-    return parity==getCall(bsoption)-getPut(bsoption)
+    parity = round(bsoption.S - bsoption.K*np.exp(-bsoption.r*bsoption.T),7)
+    return parity==round(getCall(bsoption)-getPut(bsoption),7)
 
 def price(option, market):
     bsoption = BlackScholesOption(option,market)
@@ -52,12 +52,3 @@ def price(option, market):
         return getCall(bsoption)
     elif type=="put":
         return getPut(bsoption)
-
-# test_european_put = EuropeanOption(100,1,"put")
-# test_european_call = EuropeanOption(100,1,"call")
-# test_market = MarketData(100,0.05,0.2,1)
-# #print(getd1(test_european,test_market))
-# #print(getd2(test_european,test_market))
-# print(price(test_european_put,test_market))
-# print(price(test_european_call,test_market))
-# print(PutCallParityCheck(test_european_put,test_market))

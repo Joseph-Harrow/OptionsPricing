@@ -1,12 +1,30 @@
 from OptionsPricingJH import instruments, markets, Black_Scholes
+import unittest
 EuropeanOption = instruments.EuropeanOption
 MarketData = markets.MarketData
 
-test_european_put = EuropeanOption(100,1,"put")
-test_european_call = EuropeanOption(100,1,"call")
-test_market = MarketData(100,0.05,0.2,1)
-#print(getd1(test_european,test_market))
-#print(getd2(test_european,test_market))
-print(Black_Scholes.price(test_european_put,test_market))
-print(Black_Scholes.price(test_european_call,test_market))
-print(Black_Scholes.PutCallParityCheck(test_european_put,test_market))
+class BlackScholesTests(unittest.TestCase):
+    def __init__(self, methodName = "runTest"):
+        super().__init__(methodName)
+        self.test_european_puts = [EuropeanOption(100,1,"put"),EuropeanOption(40,0.5,"put")]
+        self.test_european_calls = [EuropeanOption(100,1,"call"),EuropeanOption(40,0.5,"call")]
+        self.test_markets = [MarketData(100,0.05,0.2,0),MarketData(42,0.1,0.2,0)]
+    
+    def testStaticCaseCall(self):
+         expected_calls = [10.4506,4.7594]
+         for i in range(len(self.test_european_calls)):
+             with self.subTest():
+                 self.assertAlmostEqual(round(Black_Scholes.price(self.test_european_calls[i],self.test_markets[i]),4), expected_calls[i])
+
+    def testStaticCasePut(self):
+        expected_puts = [5.5735,0.8086]
+        for i in range(len(self.test_european_puts)):
+            with self.subTest():
+                self.assertAlmostEqual(round(Black_Scholes.price(self.test_european_puts[i],self.test_markets[i]),4), expected_puts[i])
+
+    def testStaticCaseParity(self):
+        for i in range(len(self.test_european_puts)):
+            with self.subTest():
+                self.assertTrue(Black_Scholes.PutCallParityCheck(self.test_european_puts[i],self.test_markets[i]))
+
+unittest.main()

@@ -47,8 +47,8 @@ class BlackScholesTests(unittest.TestCase):
                             for div in range(1,6):
                                 q=div/100
                                 with self.subTest():
-                                    c = Black_Scholes.price(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,0)) 
-                                    F = spot * math.exp(-0 * expiry)
+                                    c = Black_Scholes.price(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q)) 
+                                    F = spot * math.exp(-q * expiry)
                                     D = strike * math.exp(-rate * expiry)
                                     self.assertLessEqual(max(F - D, 0)- 1e-10,c)
                                     self.assertLessEqual(c, F + 1e-10)

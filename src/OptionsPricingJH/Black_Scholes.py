@@ -1,6 +1,6 @@
 import math
 import numpy as np
-from scipy import special
+from scipy import stats
 
 from .instruments import EuropeanOption
 from .markets import MarketData
@@ -24,8 +24,8 @@ def getCall(bsoption):
     elif bsoption.sigma <= 0:
         return max(bsoption.S-bsoption.K*np.exp(-bsoption.r*bsoption.T),0)
     else:
-        Nd1 = 0.5 * (1 + special.erf(bsoption.d1/np.sqrt(2))) 
-        Nd2 = 0.5 * (1 + special.erf(bsoption.d2/np.sqrt(2)))
+        Nd1 = stats.norm.cdf(bsoption.d1)
+        Nd2 = stats.norm.cdf(bsoption.d2)
         Call = bsoption.S*np.exp(-bsoption.q*bsoption.T) * Nd1 - bsoption.K*np.exp(-bsoption.r*bsoption.T)*Nd2
         return Call
 
@@ -36,8 +36,8 @@ def getPut(bsoption):
     elif bsoption.sigma <= 0:
         return max(bsoption.K*np.exp(-bsoption.r*bsoption.T)-bsoption.S,0)
     else:
-        mNd1 = 0.5 * (1 + special.erf(-bsoption.d1/np.sqrt(2))) 
-        mNd2 = 0.5 * (1 + special.erf(-bsoption.d2/np.sqrt(2)))
+        mNd1 = stats.norm.cdf(-bsoption.d1)
+        mNd2 = stats.norm.cdf(-bsoption.d2)
         Put = bsoption.K * np.exp(-bsoption.r*bsoption.T)*mNd2-bsoption.S*np.exp(-bsoption.q*bsoption.T)*mNd1
         return Put
 

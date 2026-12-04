@@ -52,4 +52,66 @@ class BlackScholesTests(unittest.TestCase):
                                     D = strike * math.exp(-rate * expiry)
                                     self.assertLessEqual(max(F - D, 0)- 1e-10,c)
                                     self.assertLessEqual(c, F + 1e-10)
+
+    def testSpotMonotonicityCall(self):
+        prices=[]
+        for spot in range(10,101,10):
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(spot,0.05,0.2,0.02)))
+        assert all(a < b for a, b in zip(prices, prices[1:]))
+
+    def testSpotMonotonicityPut(self):
+        prices=[]
+        for spot in range(10,101,10):
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(spot,0.05,0.2,0.02)))
+        assert all(a > b for a, b in zip(prices, prices[1:]))
+
+    def testStrikeMonotonicityCall(self):
+        prices=[]
+        for strike in range(10,101,10):
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(strike,1,"call"),MarketData(100,0.05,0.2,0.02)))
+        assert all(a > b for a, b in zip(prices, prices[1:]))
+
+    def testStrikeMonotonicityPut(self):
+        prices=[]
+        for strike in range(10,101,10):
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(strike,1,"put"),MarketData(100,0.05,0.2,0.02)))
+        assert all(a < b for a, b in zip(prices, prices[1:]))
+
+    def testVolMonotonicityCall(self):
+        prices=[]
+        for v in range(10,31,5):
+            vol = v/100
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(100,0.05,vol,0.02)))
+        assert all(a < b for a, b in zip(prices, prices[1:]))
+
+    def testVolMonotonicityPut(self):
+        prices=[]
+        for v in range(10,31,5):
+            vol = v/100
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,0.05,vol,0.02)))
+        assert all(a < b for a, b in zip(prices, prices[1:]))
+
+    def testRateMonotonicityCall(self):
+        prices=[]
+        for r in range(5,31,5):
+            rate = r/100
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(100,rate,0.2,0.02)))
+        assert all(a < b for a, b in zip(prices, prices[1:]))
+
+    def testRateMonotonicityPut(self):
+        prices=[]
+        for r in range(5,31,5):
+            rate = r/100
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,rate,0.2,0.02)))
+        assert all(a > b for a, b in zip(prices, prices[1:]))
+
 unittest.main()
+#print(Black_Scholes.price(EuropeanOption(20,1,"put"),MarketData(100,0.05,0.2,0.02)))

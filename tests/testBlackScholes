@@ -10,7 +10,7 @@ class BlackScholesTests(unittest.TestCase):
         super().__init__(methodName)
         self.test_european_puts = [EuropeanOption(100,1,"put"),EuropeanOption(40,0.5,"put")]
         self.test_european_calls = [EuropeanOption(100,1,"call"),EuropeanOption(40,0.5,"call")]
-        self.test_markets = [MarketData(100,0.05,0.2,0),MarketData(42,0.1,0.2,0)]
+        self.test_markets = [MarketData(100,0.05,0.2),MarketData(42,0.1,0.2)]
 
     #Test hard-coded examples for Call
     def testStaticCaseCall(self):
@@ -57,6 +57,7 @@ class BlackScholesTests(unittest.TestCase):
                                     D = strike * math.exp(-rate * expiry)
                                     self.assertLessEqual(max(F - D, 0)- 1e-10,c)
                                     self.assertLessEqual(c, F + 1e-10)
+
  # Test bounds from no-arbitrage arguments for a large number of generated input values
     def testBoundsPut(self):
         for strike in range(10,101,10):
@@ -269,4 +270,14 @@ class BlackScholesTests(unittest.TestCase):
                 else:
                     self.assertLessEqual(max(D - F, 0)- 1e-10,c)
                     self.assertLessEqual(c, D + 1e-10)
+
+    #Test invalid inputs
+    def testBadInputs(self):
+        self.assertRaises(ValueError,MarketData,-40,0.05,0.2,0.03)
+        self.assertRaises(ValueError,MarketData,40,0.05,-0.2,0.03)
+        self.assertRaises(ValueError,MarketData,0,0.05,0.2,0.03)
+        self.assertRaises(ValueError,EuropeanOption,-100,1,"call")
+        self.assertRaises(ValueError,EuropeanOption,0,1,"call")
+        self.assertRaises(ValueError,EuropeanOption,100,-1,"call")
+     
 unittest.main()

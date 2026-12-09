@@ -113,5 +113,13 @@ class BlackScholesTests(unittest.TestCase):
                 prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,rate,0.2,0.02)))
         assert all(a > b for a, b in zip(prices, prices[1:]))
 
+    def testStrikeConvexity(self):
+        prices=[]
+        for strike in range(10,101,5):
+            with self.subTest():
+                prices.append(Black_Scholes.price(EuropeanOption(strike,1,"call"),MarketData(100,0.05,0.2,0.02)))
+        midpoints=[(prices[i]+prices[i+2])/2 for i in range(0,len(prices)-3)]
+        assert all(a >= b for a, b in zip(midpoints, prices[1:]))
+
 unittest.main()
 #print(Black_Scholes.price(EuropeanOption(20,1,"put"),MarketData(100,0.05,0.2,0.02)))

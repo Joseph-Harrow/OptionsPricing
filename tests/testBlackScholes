@@ -10,19 +10,22 @@ class BlackScholesTests(unittest.TestCase):
         self.test_european_puts = [EuropeanOption(100,1,"put"),EuropeanOption(40,0.5,"put")]
         self.test_european_calls = [EuropeanOption(100,1,"call"),EuropeanOption(40,0.5,"call")]
         self.test_markets = [MarketData(100,0.05,0.2,0),MarketData(42,0.1,0.2,0)]
-    
+
+    #Test hard-coded examples for Call
     def testStaticCaseCall(self):
          expected_calls = [10.4506,4.7594]
          for i in range(len(self.test_european_calls)):
              with self.subTest():
                  self.assertAlmostEqual(round(Black_Scholes.price(self.test_european_calls[i],self.test_markets[i]),4), expected_calls[i])
 
+    #Test hard-coded examples for Put
     def testStaticCasePut(self):
         expected_puts = [5.5735,0.8086]
         for i in range(len(self.test_european_puts)):
             with self.subTest():
                 self.assertAlmostEqual(round(Black_Scholes.price(self.test_european_puts[i],self.test_markets[i]),4), expected_puts[i])
 
+    # Test put-call parity for a large number of generated input values
     def testStaticCaseParity(self):
         for strike in range(10,101,10):
             for spot in range(10,101,10):
@@ -34,7 +37,8 @@ class BlackScholesTests(unittest.TestCase):
                             vol = v/100
                             with self.subTest():
                                 self.assertTrue(Black_Scholes.PutCallParityCheck(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,0)))
-
+    # 
+    # Test bounds from no-arbitrage arguments for a large number of generated input values
     def testBoundsCall(self):
         for strike in range(10,101,10):
             for spot in range(10,101,10):
@@ -53,73 +57,92 @@ class BlackScholesTests(unittest.TestCase):
                                     self.assertLessEqual(max(F - D, 0)- 1e-10,c)
                                     self.assertLessEqual(c, F + 1e-10)
 
+    # A number of tests for monotonicity of call and put for spot, strike, volatility and rate imputs
     def testSpotMonotonicityCall(self):
         prices=[]
         for spot in range(10,101,10):
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(spot,0.05,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(spot,0.05,0.2,0.02)))
         assert all(a < b for a, b in zip(prices, prices[1:]))
 
     def testSpotMonotonicityPut(self):
         prices=[]
         for spot in range(10,101,10):
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(spot,0.05,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(spot,0.05,0.2,0.02)))
         assert all(a > b for a, b in zip(prices, prices[1:]))
 
     def testStrikeMonotonicityCall(self):
         prices=[]
         for strike in range(10,101,10):
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(strike,1,"call"),MarketData(100,0.05,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(strike,1,"call"),MarketData(100,0.05,0.2,0.02)))
         assert all(a > b for a, b in zip(prices, prices[1:]))
 
     def testStrikeMonotonicityPut(self):
         prices=[]
         for strike in range(10,101,10):
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(strike,1,"put"),MarketData(100,0.05,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(strike,1,"put"),MarketData(100,0.05,0.2,0.02)))
         assert all(a < b for a, b in zip(prices, prices[1:]))
 
     def testVolMonotonicityCall(self):
         prices=[]
         for v in range(10,31,5):
             vol = v/100
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(100,0.05,vol,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(100,0.05,vol,0.02)))
         assert all(a < b for a, b in zip(prices, prices[1:]))
 
     def testVolMonotonicityPut(self):
         prices=[]
         for v in range(10,31,5):
             vol = v/100
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,0.05,vol,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,0.05,vol,0.02)))
         assert all(a < b for a, b in zip(prices, prices[1:]))
 
     def testRateMonotonicityCall(self):
         prices=[]
         for r in range(5,31,5):
             rate = r/100
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(100,rate,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(100,rate,0.2,0.02)))
         assert all(a < b for a, b in zip(prices, prices[1:]))
 
     def testRateMonotonicityPut(self):
         prices=[]
         for r in range(5,31,5):
             rate = r/100
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,rate,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(100,1,"put"),MarketData(100,rate,0.2,0.02)))
         assert all(a > b for a, b in zip(prices, prices[1:]))
 
+    #Test convexity of call with strike
     def testStrikeConvexity(self):
         prices=[]
         for strike in range(10,101,5):
-            with self.subTest():
-                prices.append(Black_Scholes.price(EuropeanOption(strike,1,"call"),MarketData(100,0.05,0.2,0.02)))
+            prices.append(Black_Scholes.price(EuropeanOption(strike,1,"call"),MarketData(100,0.05,0.2,0.02)))
         midpoints=[(prices[i]+prices[i+2])/2 for i in range(0,len(prices)-3)]
         assert all(a >= b for a, b in zip(midpoints, prices[1:]))
 
+    #Test the T=0 case
+    def testExpiryCase(self):
+        cases = ["call","put"]
+        for case in cases:
+            for spot in range(90,111,10):
+                with self.subTest():
+                    c = Black_Scholes.price(EuropeanOption(100,0,case),MarketData(spot,0.05,0.2,0)) 
+                    if case == "call":
+                        self.assertAlmostEqual(c, max(0,spot-100))
+                    else:
+                        self.assertAlmostEqual(c, max(0,100-spot))
+
+    #Test small values of T for call and put, and check they approach the T=0 value
+    def testApproachingExpiry(self):
+        cases = ["call","put"]
+        for case in cases:
+            for spot in range(90,111,10):
+                differences = []
+                for Texp in range(4,9):
+                    c = Black_Scholes.price(EuropeanOption(100,10**(-Texp),case),MarketData(spot,0.05,0.2,0)) 
+                    if case == "call":
+                        differences.append(abs(c-max(0,spot-100)))
+                    else:
+                        differences.append(abs(c-max(0,100-spot)))
+                with self.subTest():
+                    self.assertTrue(all(a >= b for a, b in zip(differences, differences[1:])))
+            
 unittest.main()
-#print(Black_Scholes.price(EuropeanOption(20,1,"put"),MarketData(100,0.05,0.2,0.02)))

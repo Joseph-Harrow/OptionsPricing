@@ -13,6 +13,10 @@ This project aims to implement more complex concepts with python, alongside a mo
 
 ## Version History
 
+* 0.4
+    * Further unit testing including zero value continuity and strike convexity
+    * Added docstrings
+    
 * 0.3
     * Changed Black-Scholes model to include Continuous dividend yield q
     * Added unit tests for B-S model including static examples, parity checks and bounds checks.

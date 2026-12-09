@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class EuropeanOption:
+    """This class describes a European option, with strike, expiry and option type."""
     strike: float
     expiry: float
     option_type: str

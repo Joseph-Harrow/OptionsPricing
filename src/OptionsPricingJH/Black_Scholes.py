@@ -15,8 +15,9 @@ class BlackScholesOption:
         self.q = market.dividend_yield
         self.option_type = option.option_type
 
-        self.d1 = (np.log(self.S/self.K)  + (self.r - self.q + (self.sigma**2)/2)*self.T)/(self.sigma*np.sqrt(self.T))
-        self.d2 = self.d1 - self.sigma*np.sqrt(self.T)
+        if self.T > 0:
+            self.d1 = (np.log(self.S/self.K)  + (self.r - self.q + (self.sigma**2)/2)*self.T)/(self.sigma*np.sqrt(self.T))
+            self.d2 = self.d1 - self.sigma*np.sqrt(self.T)
 
 def getCall(bsoption):
     if bsoption.T <= 0:

@@ -8,13 +8,15 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Greeks:
+    """This class describes the 'Greeks' derivatives terms of European option."""
     delta: float
     gamma: float
     vega: float
     theta: float
     rho: float
 
-def analyticDelta(bsoption):
+def analyticDelta(bsoption: BlackScholesOption) -> float:
+    """This function gives the 'Greeks' delta for a BlackScholesOption instance input."""
     if bsoption.option_type == "call":
         Nd1 = stats.norm.cdf(bsoption.d1)
         return np.exp(-bsoption.q*bsoption.T) * Nd1
@@ -23,15 +25,18 @@ def analyticDelta(bsoption):
         mNd2 = stats.norm.cdf(-bsoption.d2)
         return -np.exp(-bsoption.q*bsoption.T)*mNd1
 
-def analyticGamma(bsoption):
+def analyticGamma(bsoption: BlackScholesOption) -> float:
+    """This function gives the 'Greeks' gamma for a BlackScholesOption instance input."""
     phid1 = stats.norm.pdf(bsoption.d1)
     return np.exp(-bsoption.q*bsoption.T) * phid1/(bsoption.S*bsoption.sigma*np.sqrt(bsoption.T))
 
-def analyticVega(bsoption):
+def analyticVega(bsoption: BlackScholesOption) -> float:
+    """This function gives the 'Greeks' vega for a BlackScholesOption instance input."""
     phid1 = stats.norm.pdf(bsoption.d1)
     return bsoption.S*np.exp(-bsoption.q*bsoption.T)* phid1 * np.sqrt(bsoption.T)
 
-def analyticTheta(bsoption):
+def analyticTheta(bsoption: BlackScholesOption) -> float:
+    """This function gives the 'Greeks' theta for a BlackScholesOption instance input."""
     phid1 = stats.norm.pdf(bsoption.d1)
     if bsoption.option_type == "call":
         Nd1 = stats.norm.cdf(bsoption.d1)
@@ -42,7 +47,8 @@ def analyticTheta(bsoption):
         mNd2 = stats.norm.cdf(-bsoption.d2)
         return -bsoption.S*np.exp(-bsoption.q*bsoption.T)* phid1 * bsoption.sigma /(2*np.sqrt(bsoption.T)) +bsoption.r * bsoption.K*np.exp(-bsoption.r*bsoption.T)*mNd2 - bsoption.q*bsoption.S*np.exp(-bsoption.q*bsoption.T)*mNd1
 
-def analyticRho(bsoption):
+def analyticRho(bsoption: BlackScholesOption) -> float:
+    """This function gives the 'Greeks' rho for a BlackScholesOption instance input."""
     if bsoption.option_type == "call":
         Nd2 = stats.norm.cdf(bsoption.d2)
         return bsoption.K*bsoption.T*np.exp(-bsoption.r*bsoption.T)*Nd2
@@ -51,6 +57,10 @@ def analyticRho(bsoption):
         return -bsoption.K*bsoption.T*np.exp(-bsoption.r*bsoption.T)*mNd2
 
 
-def getGreeks(option,market):
+def getGreeks(option: EuropeanOption,market: MarketData,scaled: bool=False) -> Greeks:
+    """This function returns a Greeks object for EuropeanOption instance and MarketData instance inputs. An optional scaling input sets vega and rho to per percentage point (/100), and theta to per calendar day (/365)."""
     bsoption = BlackScholesOption(option,market)
-    return Greeks(analyticDelta(bsoption),analyticGamma(bsoption),analyticVega(bsoption),analyticTheta(bsoption),analyticRho(bsoption))
+    if scaled==False:
+        return Greeks(analyticDelta(bsoption),analyticGamma(bsoption),analyticVega(bsoption),analyticTheta(bsoption),analyticRho(bsoption))
+    else:
+        return  Greeks(analyticDelta(bsoption),analyticGamma(bsoption),analyticVega(bsoption)/100,analyticTheta(bsoption)/365,analyticRho(bsoption)/100)

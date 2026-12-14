@@ -22,7 +22,6 @@ def analyticDelta(bsoption: BlackScholesOption) -> float:
         return np.exp(-bsoption.q*bsoption.T) * Nd1
     elif bsoption.option_type == "put":
         mNd1 = stats.norm.cdf(-bsoption.d1)
-        mNd2 = stats.norm.cdf(-bsoption.d2)
         return -np.exp(-bsoption.q*bsoption.T)*mNd1
 
 def analyticGamma(bsoption: BlackScholesOption) -> float:

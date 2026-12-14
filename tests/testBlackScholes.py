@@ -5,7 +5,7 @@ import numpy as np
 EuropeanOption = instruments.EuropeanOption
 MarketData = markets.MarketData
 
-
+#Function to test boundary conditions for a given EuropeanOption and MarketData, returning boolean on if boundary tests are passed
 def BoundsTest(option: instruments.EuropeanOption,market: markets.MarketData) -> bool:
     c = BlackScholes.price(option,market) 
     F = market.spot * math.exp(-market.dividend_yield * option.expiry)

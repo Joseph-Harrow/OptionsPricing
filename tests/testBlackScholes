@@ -5,6 +5,21 @@ import numpy as np
 EuropeanOption = instruments.EuropeanOption
 MarketData = markets.MarketData
 
+def BoundsTest(option,market):
+    c = Black_Scholes.price(option,market) 
+    F = market.spot * math.exp(-market.dividend_yield * option.expiry)
+    D = option.strike * math.exp(-market.rate * option.expiry)
+    if option.option_type == "call":
+        if max(F - D, 0)- 1e-10 <= c and c <= F + 1e-10:
+            return True
+        else:
+            return False
+    elif option.option_type == "put":
+        if max(D-F, 0)- 1e-10 <= c and c <= D + 1e-10:
+            return True
+        else:
+            return False
+
 class BlackScholesTests(unittest.TestCase):
     def __init__(self, methodName = "runTest"):
         super().__init__(methodName)
@@ -40,42 +55,22 @@ class BlackScholesTests(unittest.TestCase):
                                 self.assertTrue(Black_Scholes.PutCallParityCheck(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,0)))
     
     # Test bounds from no-arbitrage arguments for a large number of generated input values
-    def testBoundsCall(self):
-        for strike in range(10,101,10):
-            for spot in range(10,101,10):
-                for e in range(5,41,5):
-                    expiry = e/10
-                    for r in range(5,31,5):
-                        rate = r/100
-                        for v in range(10,31,5):
-                            vol = v/100
-                            for div in range(1,6):
-                                q=div/100
-                                with self.subTest():
-                                    c = Black_Scholes.price(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q)) 
-                                    F = spot * math.exp(-q * expiry)
-                                    D = strike * math.exp(-rate * expiry)
-                                    self.assertLessEqual(max(F - D, 0)- 1e-10,c)
-                                    self.assertLessEqual(c, F + 1e-10)
+    def testBounds(self):
+        cases = ["call","put"]
+        for case in cases:
+            for strike in range(10,101,10):
+                for spot in range(10,101,10):
+                    for e in range(5,41,5):
+                        expiry = e/10
+                        for r in range(5,31,5):
+                            rate = r/100
+                            for v in range(10,31,5):
+                                vol = v/100
+                                for div in range(1,6):
+                                    q=div/100
+                                    with self.subTest():
+                                        self.assertTrue(BoundsTest(EuropeanOption(strike,expiry,case),MarketData(spot,rate,vol,q)))
 
- # Test bounds from no-arbitrage arguments for a large number of generated input values
-    def testBoundsPut(self):
-        for strike in range(10,101,10):
-            for spot in range(10,101,10):
-                for e in range(5,41,5):
-                    expiry = e/10
-                    for r in range(5,31,5):
-                        rate = r/100
-                        for v in range(10,31,5):
-                            vol = v/100
-                            for div in range(1,6):
-                                q=div/100
-                                with self.subTest():
-                                    c = Black_Scholes.price(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,q)) 
-                                    F = spot * math.exp(-q * expiry)
-                                    D = strike * math.exp(-rate * expiry)
-                                    self.assertLessEqual(max(D - F, 0)- 1e-10,c)
-                                    self.assertLessEqual(c, D + 1e-10)
 
     # A number of tests for monotonicity of call and put for spot, strike, volatility and rate imputs
     def testSpotMonotonicityCall(self):
@@ -149,6 +144,7 @@ class BlackScholesTests(unittest.TestCase):
                         self.assertAlmostEqual(price, max(0,spot-100))
                     else:
                         self.assertAlmostEqual(price, max(0,100-spot))
+                    self.assertTrue(BoundsTest(EuropeanOption(100,0,case),MarketData(spot,0.05,0.2,0)))
 
     #Test small values of T for call and put, and check they approach the T=0 value
     def testApproachingExpiry(self):
@@ -184,6 +180,7 @@ class BlackScholesTests(unittest.TestCase):
                                     else:
                                         expected_price = max((-spot*np.exp(-q*expiry) + strike*np.exp(-rate*expiry)),0)
                                     self.assertAlmostEqual(price,expected_price)
+                                    self.assertTrue(BoundsTest(EuropeanOption(strike,expiry,case),MarketData(spot,rate,0,q)))
 
     #Test small values of volatility for call and put, and check they approach the sigma=0 value
     def testApproachingZeroVolatility(self):
@@ -206,6 +203,8 @@ class BlackScholesTests(unittest.TestCase):
             vol=v/10
             price = Black_Scholes.price(EuropeanOption(100,1,"call"),MarketData(40,0.05,vol,0.03)) 
             differences.append(40*np.exp(-0.03)-price)
+            with self.subTest():
+                self.assertTrue(BoundsTest(EuropeanOption(100,1,"call"),MarketData(40,0.05,vol,0.03)))
         assert all(a>=0 and a >= b for a, b in zip(differences, differences[1:]))
 
     #Test very low spot or very high strike for a range of other inputs
@@ -223,10 +222,12 @@ class BlackScholesTests(unittest.TestCase):
                             c = Black_Scholes.price(EuropeanOption(100,expiry,"call"),MarketData(spot,rate,vol,q)) 
                             with self.subTest():
                                 self.assertTrue(c>=0 and round(c,7)==0)
+                                self.assertTrue(BoundsTest(EuropeanOption(100,expiry,"call"),MarketData(spot,rate,vol,q)))
                         for strike in range(500,550,10):
                             c = Black_Scholes.price(EuropeanOption(strike,expiry,"call"),MarketData(10,rate,vol,q)) 
                             with self.subTest():
                                 self.assertTrue(c>=0 and round(c,4)==0)
+                                self.assertTrue(BoundsTest(EuropeanOption(strike,expiry,"call"),MarketData(10,rate,vol,q)))
 
     #Test very high spot value
     def testHighSpot(self):
@@ -240,6 +241,7 @@ class BlackScholesTests(unittest.TestCase):
                     expected_price = 0
                 with self.subTest():
                     self.assertAlmostEqual(price,expected_price)
+                    self.assertTrue(BoundsTest(EuropeanOption(40,1,case),MarketData(s,0.05,0.2,0.02)))
 
     #Test At-The-Money case where call should equal put
     def testAtTheMoney(self):
@@ -255,21 +257,17 @@ class BlackScholesTests(unittest.TestCase):
                         put = Black_Scholes.price(EuropeanOption(spot,expiry,"put"),MarketData(spot,q,vol,q)) 
                         with self.subTest():
                             self.assertAlmostEqual(call,put)
-
+                            self.assertTrue(BoundsTest(EuropeanOption(spot,expiry,"call"),MarketData(spot,q,vol,q)))
+                            self.assertTrue(BoundsTest(EuropeanOption(spot,expiry,"put"),MarketData(spot,q,vol,q)))
+                            
     #Test prices given for large T by checking bounds
     def testLargeT(self):
         cases = ["call","put"]
         for case in cases:
             for expiry in range (50,76,5):
-                c = Black_Scholes.price(EuropeanOption(100,expiry,case),MarketData(40,0.05,0.2,0.03)) 
-                F = 40 * math.exp(-0.03 * expiry)
-                D = 100 * math.exp(-0.05 * expiry)
-                if case == "call":
-                    self.assertLessEqual(max(F - D, 0)- 1e-10,c)
-                    self.assertLessEqual(c, F + 1e-10)
-                else:
-                    self.assertLessEqual(max(D - F, 0)- 1e-10,c)
-                    self.assertLessEqual(c, D + 1e-10)
+                    with self.subTest():
+                        self.assertTrue(BoundsTest(EuropeanOption(100,expiry,case),MarketData(40,0.05,0.2,0.03)))
+                          
 
     #Test invalid inputs
     def testBadInputs(self):

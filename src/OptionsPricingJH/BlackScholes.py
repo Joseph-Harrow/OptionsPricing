@@ -1,4 +1,3 @@
-import math
 import numpy as np
 from scipy import stats
 
@@ -20,7 +19,7 @@ class BlackScholesOption:
             self.d1 = (np.log(self.S/self.K)  + (self.r - self.q + (self.sigma**2)/2)*self.T)/(self.sigma*np.sqrt(self.T))
             self.d2 = self.d1 - self.sigma*np.sqrt(self.T)
 
-def getCall(bsoption):
+def getCall(bsoption: BlackScholesOption) -> float:
     """This function gives the call price for a BlackScholesOption instance input."""
     if bsoption.T <= 0:
         return max(bsoption.S - bsoption.K, 0)
@@ -33,7 +32,7 @@ def getCall(bsoption):
         return Call
 
 
-def getPut(bsoption):
+def getPut(bsoption: BlackScholesOption) -> float:
     """This function gives the put price for a BlackScholesOption instance input."""
     if bsoption.T <= 0:
         return max(bsoption.K - bsoption.S, 0)
@@ -45,13 +44,13 @@ def getPut(bsoption):
         Put = bsoption.K * np.exp(-bsoption.r*bsoption.T)*mNd2-bsoption.S*np.exp(-bsoption.q*bsoption.T)*mNd1
         return Put
 
-def PutCallParityCheck(option,market):
+def PutCallParityCheck(option: EuropeanOption,market: MarketData) -> bool:
     """This function checks the put-call parity for inputs of a EuropeanOption instance and MarketData instance."""
     bsoption = BlackScholesOption(option,market)
     parity = round(bsoption.S*np.exp(-bsoption.q*bsoption.T) - bsoption.K*np.exp(-bsoption.r*bsoption.T),7)
     return parity==round(getCall(bsoption)-getPut(bsoption),7)
 
-def price(option, market):
+def price(option: EuropeanOption,market: MarketData) -> float:
     """This function gives the call or put price for inputs of a EuropeanOption instance and MarketData instance."""
     bsoption = BlackScholesOption(option,market)
     type = option.option_type

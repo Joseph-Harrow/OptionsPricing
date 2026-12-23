@@ -1,10 +1,11 @@
 import numpy as np
 
+from collections.abc import Callable
 from .instruments import EuropeanOption
 from .markets import MarketData
 from .BlackScholes import BlackScholesOption
 from scipy import stats
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 @dataclass(frozen=True)
 class Greeks:
@@ -56,10 +57,68 @@ def analyticRho(bsoption: BlackScholesOption) -> float:
         return -bsoption.K*bsoption.T*np.exp(-bsoption.r*bsoption.T)*mNd2
 
 
-def getGreeks(option: EuropeanOption,market: MarketData,scaled: bool=False) -> Greeks:
+def getAnalyticGreeks(option: EuropeanOption,market: MarketData,scaled: bool=False) -> Greeks:
     """This function returns a Greeks object for EuropeanOption instance and MarketData instance inputs. An optional scaling input sets vega and rho to per percentage point (/100), and theta to per calendar day (/365)."""
     bsoption = BlackScholesOption(option,market)
     if scaled==False:
         return Greeks(analyticDelta(bsoption),analyticGamma(bsoption),analyticVega(bsoption),analyticTheta(bsoption),analyticRho(bsoption))
     else:
         return  Greeks(analyticDelta(bsoption),analyticGamma(bsoption),analyticVega(bsoption)/100,analyticTheta(bsoption)/365,analyticRho(bsoption)/100)
+
+def numericalDelta(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
+    """This function finds the 'Greeks' delta numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
+    if h is None:
+        h=market.spot*10**(-6)
+    plushMarket = replace(market, spot=market.spot + h)
+    minushMarket = replace(market, spot=market.spot - h)
+    plushPrice = price(option,plushMarket)
+    minushPrice = price(option,minushMarket)
+    return (plushPrice-minushPrice)/(2*h)
+
+def numericalGamma(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
+    """This function finds the 'Greeks' Gamma numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
+    if h is None:
+        h = market.spot*10**(-4)
+    plushMarket = replace(market, spot=market.spot + h)
+    minushMarket = replace(market, spot=market.spot - h)
+    plushPrice = price(option,plushMarket)
+    basePrice = price(option,market)
+    minushPrice = price(option,minushMarket)
+    return (plushPrice-2*basePrice+minushPrice)/(h**2)
+
+def numericalVega(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
+    """This function finds the 'Greeks' Vega numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
+    if h is None:
+        h = min(10**(-5),market.volatility/2)
+    plushMarket = replace(market, volatility=market.volatility + h)
+    minushMarket = replace(market, volatility=market.volatility - h)
+    plushPrice = price(option,plushMarket)
+    minushPrice = price(option,minushMarket)
+    return (plushPrice-minushPrice)/(2*h)
+
+def numericalRho(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
+    """This function finds the 'Greeks' Rho numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
+    if h is None:
+        h = 10**(-5)
+    plushMarket = replace(market, rate=market.rate + h)
+    minushMarket = replace(market, rate=market.rate - h)
+    plushPrice = price(option,plushMarket)
+    minushPrice = price(option,minushMarket)
+    return (plushPrice-minushPrice)/(2*h)
+
+def numericalTheta(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
+    """This function finds the 'Greeks' Theta numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
+    if h is None:
+        h = option.expiry*10**(-5)
+    plushOption = replace(option, expiry=option.expiry + h)
+    minushOption = replace(option, expiry=option.expiry - h)
+    plushPrice = price(plushOption,market)
+    minushPrice = price(minushOption,market)
+    return -(plushPrice-minushPrice)/(2*h)
+
+def getNumericalGreeks(price:Callable,option: EuropeanOption,market: MarketData,scaled: bool=False) -> Greeks:
+    """This function returns a Greeks object with values found numerically by price function for EuropeanOption instance and MarketData instance inputs. An optional scaling input sets vega and rho to per percentage point (/100), and theta to per calendar day (/365)."""
+    if scaled==False:
+        return Greeks(numericalDelta(price, option, market),numericalGamma(price, option, market),numericalVega(price, option, market),numericalTheta(price, option, market),numericalRho(price, option, market))
+    else:
+        return Greeks(numericalDelta(price, option, market),numericalGamma(price, option, market),numericalVega(price, option, market)/100,numericalTheta(price, option, market)/365,numericalRho(price, option, market)/100)

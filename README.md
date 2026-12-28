@@ -16,7 +16,11 @@ This project aims to implement more complex concepts with python, alongside a mo
 
 ## Version History
 
-* 0.6
+* 0.52 (28/12/26)
+    * Full Greeks unit testing
+    * Added .gitattributes
+
+* 0.51
     * Numerical methods for calculating Greeks
     * Numerical greeks testing with error analysis 
 

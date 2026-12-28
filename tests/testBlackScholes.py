@@ -208,7 +208,7 @@ class BlackScholesTests(unittest.TestCase):
                 self.assertTrue(BoundsTest(EuropeanOption(100,1,"call"),MarketData(40,0.05,vol,0.03)))
         assert all(a>=0 and a >= b for a, b in zip(differences, differences[1:]))
 
-    #Test very low spot or very high strike for a range of other inputs
+    #Test very low spot or very high strike calls for a range of other inputs
     def testDeepOTM(self):
         for e in range(5,41,5):
             expiry = e/10

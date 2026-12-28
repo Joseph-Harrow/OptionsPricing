@@ -16,8 +16,21 @@ class Greeks:
     theta: float
     rho: float
 
+#ValueError raised for T=0 or sigma=0 (limiting cases can be taken for some but are unrealistic/meaningless anyway)
+def validityCheck(name, bsoption):
+    """This function ensures a BlackScholesOption instance input has valid expiry and volatility to calculate Greeks values."""
+    if bsoption.T == 0:
+        raise ValueError(f"Expiry must be above zero when calculating {name}.")
+    if bsoption.sigma == 0:
+        raise ValueError(f"Volatility must be above zero when calculating {name}.")
+
 def analyticDelta(bsoption: BlackScholesOption) -> float:
     """This function gives the 'Greeks' delta for a BlackScholesOption instance input."""
+    validityCheck("delta",bsoption)
+    if bsoption.T == 0:
+        raise ValueError("Expiry must be above zero.")
+    if bsoption.sigma == 0:
+        raise ValueError("Volatility must be above zero.")
     if bsoption.option_type == "call":
         Nd1 = stats.norm.cdf(bsoption.d1)
         return np.exp(-bsoption.q*bsoption.T) * Nd1
@@ -27,16 +40,19 @@ def analyticDelta(bsoption: BlackScholesOption) -> float:
 
 def analyticGamma(bsoption: BlackScholesOption) -> float:
     """This function gives the 'Greeks' gamma for a BlackScholesOption instance input."""
+    validityCheck("gamma",bsoption)
     phid1 = stats.norm.pdf(bsoption.d1)
     return np.exp(-bsoption.q*bsoption.T) * phid1/(bsoption.S*bsoption.sigma*np.sqrt(bsoption.T))
 
 def analyticVega(bsoption: BlackScholesOption) -> float:
     """This function gives the 'Greeks' vega for a BlackScholesOption instance input."""
+    validityCheck("vega",bsoption)
     phid1 = stats.norm.pdf(bsoption.d1)
     return bsoption.S*np.exp(-bsoption.q*bsoption.T)* phid1 * np.sqrt(bsoption.T)
 
 def analyticTheta(bsoption: BlackScholesOption) -> float:
     """This function gives the 'Greeks' theta for a BlackScholesOption instance input."""
+    validityCheck("theta",bsoption)
     phid1 = stats.norm.pdf(bsoption.d1)
     if bsoption.option_type == "call":
         Nd1 = stats.norm.cdf(bsoption.d1)
@@ -49,6 +65,7 @@ def analyticTheta(bsoption: BlackScholesOption) -> float:
 
 def analyticRho(bsoption: BlackScholesOption) -> float:
     """This function gives the 'Greeks' rho for a BlackScholesOption instance input."""
+    validityCheck("rho",bsoption)
     if bsoption.option_type == "call":
         Nd2 = stats.norm.cdf(bsoption.d2)
         return bsoption.K*bsoption.T*np.exp(-bsoption.r*bsoption.T)*Nd2
@@ -89,6 +106,7 @@ def numericalGamma(price: Callable,option: EuropeanOption,market: MarketData, h:
 def numericalVega(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
     """This function finds the 'Greeks' Vega numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
     if h is None:
+        #Ensures no bump to negative volatility
         h = min(10**(-5),market.volatility/2)
     plushMarket = replace(market, volatility=market.volatility + h)
     minushMarket = replace(market, volatility=market.volatility - h)

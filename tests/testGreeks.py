@@ -141,27 +141,8 @@ class GreeksTests(unittest.TestCase):
                                     price = BlackScholes.price(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
                                     self.assertAlmostEqual(testgreeks.theta+(rate-q)*spot*testgreeks.delta+(vol**2)/2*spot**2*testgreeks.gamma-rate*price,0)
 
-    #Test the analytic Greeks against those found numerically for the BlackScholes price function
-    def testNumericalGreeks(self):
-        for strike in range(50,101,25):
-            for spot in range(50,101,25):
-                for e in range(5,46,10):
-                    expiry = e/10
-                    for r in range(5,36,10):
-                        rate = r/100
-                        for v in range(10,31,10):
-                            vol = v/100
-                            for div in range(0,3):
-                                q=div/100
-                                with self.subTest():
-                                    analyticgreeks = greeks.getAnalyticGreeks(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
-                                    numericalgreeks = greeks.getNumericalGreeks(BlackScholes.price,EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
-                                    self.assertAlmostEqual(analyticgreeks.delta,numericalgreeks.delta,delta=10**-7)
-                                    self.assertAlmostEqual(analyticgreeks.gamma,numericalgreeks.gamma,delta=10**-7)
-                                    self.assertAlmostEqual(analyticgreeks.vega,numericalgreeks.vega,delta=5*10**-5)
-                                    self.assertAlmostEqual(analyticgreeks.theta,numericalgreeks.theta,delta=5*10**-6)
-                                    self.assertAlmostEqual(analyticgreeks.rho,numericalgreeks.rho,delta=10**-4)
-
+    #Test the analytic Greeks against those found numerically for the BlackScholes price function, 
+    #with relative and absolute tolerances as decided in "NumericalGreeksErrorAnalysis.ipynb"
     def testToleranceRange(self):
         for strike in range(10,261,50):
             for spot in range(10,261,50):

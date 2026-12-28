@@ -7,6 +7,21 @@ BlackScholesOption = BlackScholes.BlackScholesOption
 MarketData = markets.MarketData
 Greeks = greeks.Greeks
 
+def boundsTest(name, type, value, q=0, T=0):
+    if name == "delta":
+        if type =="call" and 0 <= value and value <= np.exp(-q*T):
+            return True
+        elif type == "put" and 0 >= value and value >= -np.exp(-q*T):
+            return True
+    elif name == "gamma" or name == "vega":
+        if value >= 0:
+            return True
+    elif name == "rho":
+        if type == "call" and value >= 0:
+            return True
+        elif type == "put" and value <= 0:
+            return True
+    return False
 
 #Function to get the floor value to account for noise in computer calculation
 def NoiseFloor(greek,inputs):
@@ -49,6 +64,7 @@ class GreeksTests(unittest.TestCase):
         self.test_european_calls = [EuropeanOption(100,1,"call"),EuropeanOption(40,0.5,"call")]
         self.test_markets = [MarketData(100,0.05,0.2),MarketData(42,0.1,0.2)]
 
+#Initial Analytic Greeks Tests
     #Test hard-coded examples for Call
     def testStaticCaseCall(self):
          expected_values = [[0.6368,0.7791],[0.0188,0.0500],[37.5240,8.8134],[-6.4140,-4.5591],[53.2325,13.9820]]
@@ -89,6 +105,40 @@ class GreeksTests(unittest.TestCase):
                                     calldelta = greeks.analyticDelta(BlackScholesOption(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q)))
                                     putdelta = greeks.analyticDelta(BlackScholesOption(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,q)))
                                     self.assertAlmostEqual(calldelta-putdelta,np.exp(-q*expiry))
+
+    #Test gamma parity for a wide range of inputs
+        def testGammaParity(self):
+            for strike in range(10,101,25):
+                for spot in range(10,101,25):
+                    for e in range(5,46,10):
+                        expiry = e/10
+                        for r in range(5,36,10):
+                            rate = r/100
+                            for v in range(10,31,10):
+                                vol = v/100
+                                for div in range(0,3):
+                                    q=div/100
+                                    with self.subTest():
+                                        callgamma = greeks.analyticGamma(BlackScholesOption(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q)))
+                                        putgamma = greeks.analyticGamma(BlackScholesOption(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,q)))
+                                        self.assertAlmostEqual(callgamma,putgamma)
+
+    #Test vega parity for a wide range of inputs
+        def testVegaParity(self):
+            for strike in range(10,101,25):
+                for spot in range(10,101,25):
+                    for e in range(5,46,10):
+                        expiry = e/10
+                        for r in range(5,36,10):
+                            rate = r/100
+                            for v in range(10,31,10):
+                                vol = v/100
+                                for div in range(0,3):
+                                    q=div/100
+                                    with self.subTest():
+                                        callvega = greeks.analyticVega(BlackScholesOption(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q)))
+                                        putvega = greeks.analyticVega(BlackScholesOption(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,q)))
+                                        self.assertAlmostEqual(callvega,putvega)
 
     #Test rho parity for a wide range of inputs
     def testRhoParity(self):
@@ -140,7 +190,51 @@ class GreeksTests(unittest.TestCase):
                                     testgreeks = greeks.getAnalyticGreeks(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
                                     price = BlackScholes.price(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
                                     self.assertAlmostEqual(testgreeks.theta+(rate-q)*spot*testgreeks.delta+(vol**2)/2*spot**2*testgreeks.gamma-rate*price,0)
+    
+    #Test bounds and signs for Greeks (except theta, where none exist)
+    def testBounds(self):
+        for strike in range(10,101,25):
+            for spot in range(10,101,25):
+                for e in range(5,46,10):
+                    expiry = e/10
+                    for r in range(5,36,10):
+                        rate = r/100
+                        for v in range(10,31,10):
+                            vol = v/100
+                            for div in range(0,3):
+                                q=div/100
+                                testgreekscall = greeks.getAnalyticGreeks(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
+                                testgreeksput = greeks.getAnalyticGreeks(EuropeanOption(strike,expiry,"put"),MarketData(spot,rate,vol,q))
+                                with self.subTest():
+                                    for g in ("delta", "gamma", "vega", "rho"):
+                                        self.assertTrue(boundsTest(g,"call",getattr(testgreekscall, g),q,expiry))
+                                        self.assertTrue(boundsTest(g,"put",getattr(testgreeksput, g),q,expiry))
 
+    #Test very low spot or very high strike calls for a range of other inputs
+    def testDeepOTM(self):
+        for e in range(5,41,5):
+            expiry = e/10
+            for r in range(5,31,5):
+                rate = r/100
+                for v in range(10,31,5):
+                    vol = v/100
+                    for div in range(1,6):
+                        q=div/100
+                        for s in range(1,10):
+                            spot = s/10
+                            testgreekscall = greeks.getAnalyticGreeks(EuropeanOption(100,expiry,"call"),MarketData(spot,rate,vol,q))
+                            with self.subTest():
+                                self.assertAlmostEqual(testgreekscall.delta,0,places=6)
+                                self.assertAlmostEqual(testgreekscall.gamma,0,places=6)
+                                self.assertAlmostEqual(testgreekscall.vega,0,places=6)
+                        for strike in range(5000,5500,10):
+                            testgreekscall = greeks.getAnalyticGreeks(EuropeanOption(strike,expiry,"call"),MarketData(spot,rate,vol,q))
+                            with self.subTest():
+                                self.assertAlmostEqual(testgreekscall.delta,0,places=6)
+                                self.assertAlmostEqual(testgreekscall.gamma,0,places=6)
+                                self.assertAlmostEqual(testgreekscall.vega,0,places=6)
+                                    
+#Numerical Greeks test across a larger (but still less stressed) regime 
     #Test the analytic Greeks against those found numerically for the BlackScholes price function, 
     #with relative and absolute tolerances as decided in "NumericalGreeksErrorAnalysis.ipynb"
     def testToleranceRange(self):
@@ -162,5 +256,25 @@ class GreeksTests(unittest.TestCase):
                                     abstolerance = 10**-10 * scales[g] + NoiseFloor(g, [strike,expiry,"call",spot,rate,vol,q])
                                     with self.subTest():
                                         self.assertTrue(math.isclose(getattr(analyticgreeks, g), getattr(numericalgreeks, g), rel_tol=reltolerance[g], abs_tol=abstolerance))
+
+#Misc tests
+    #Test invalid inputs
+    def testBadInputs(self):
+        zeroExpiry = BlackScholes.BlackScholesOption(EuropeanOption(100,0,"call"),MarketData(10,0.05,0.2,0.02))
+        self.assertRaises(ValueError,greeks.analyticDelta,zeroExpiry)
+        self.assertRaises(ValueError,greeks.analyticGamma,zeroExpiry)
+        self.assertRaises(ValueError,greeks.analyticVega,zeroExpiry)
+        self.assertRaises(ValueError,greeks.analyticTheta,zeroExpiry)
+        self.assertRaises(ValueError,greeks.analyticRho,zeroExpiry)
+        self.assertRaises(ValueError,greeks.getAnalyticGreeks,EuropeanOption(100,0,"call"),MarketData(10,0.05,0.2,0.02))
+
+        zeroVolatility = BlackScholes.BlackScholesOption(EuropeanOption(100,1,"call"),MarketData(10,0.05,0,0.02))
+        self.assertRaises(ValueError,greeks.analyticDelta,zeroVolatility)
+        self.assertRaises(ValueError,greeks.analyticGamma,zeroVolatility)
+        self.assertRaises(ValueError,greeks.analyticVega,zeroVolatility)
+        self.assertRaises(ValueError,greeks.analyticTheta,zeroVolatility)
+        self.assertRaises(ValueError,greeks.analyticRho,zeroVolatility)
+        self.assertRaises(ValueError,greeks.getAnalyticGreeks,EuropeanOption(100,1,"call"),MarketData(10,0.05,0,0.02))
+
 
 unittest.main() 

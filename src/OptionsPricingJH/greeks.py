@@ -106,6 +106,7 @@ def numericalGamma(price: Callable,option: EuropeanOption,market: MarketData, h:
 def numericalVega(price: Callable,option: EuropeanOption,market: MarketData, h: float = None)-> float:
     """This function finds the 'Greeks' Vega numerically using a price function with EuropeanOption instance and MarketData instance inputs."""
     if h is None:
+        #Ensures no bump to negative volatility
         h = min(10**(-5),market.volatility/2)
     plushMarket = replace(market, volatility=market.volatility + h)
     minushMarket = replace(market, volatility=market.volatility - h)
